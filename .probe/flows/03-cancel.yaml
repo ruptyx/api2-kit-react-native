@@ -1,0 +1,12 @@
+appId: com.example.hesabedemo
+---
+- tapOn:
+    text: 'Cancel'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Result'
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 9000
+- takeScreenshot: ios-knet-canceled
+- assertVisible: 'Canceled'
