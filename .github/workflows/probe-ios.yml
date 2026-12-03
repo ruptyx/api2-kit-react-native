@@ -1,0 +1,82 @@
+name: Probe, iOS simulator with XCUITest
+
+on:
+  push:
+    branches: ['probe/ios-xcuitest*']
+
+jobs:
+  run:
+    name: Drive the example on an iOS simulator
+    runs-on: macos-26-intel
+    timeout-minutes: 110
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Select the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Install
+        working-directory: example
+        run: npm ci
+      - name: Generate the iOS project
+        working-directory: example
+        run: npx expo prebuild --platform ios --no-install
+      - name: Install pods
+        working-directory: example/ios
+        run: pod install
+      - name: Build for the simulator, with the JavaScript inside
+        working-directory: example/ios
+        run: |
+          xcodebuild build \
+            -workspace HesabeDemo.xcworkspace \
+            -scheme HesabeDemo \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            ARCHS="$(uname -m)" \
+            CODE_SIGNING_ALLOWED=NO \
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
+              grep -E -A 12 'error:|BUILD FAILED' "$RUNNER_TEMP/xcodebuild.log" | cut -c 1-600 | tail -n 300
+              exit 1
+            }
+          tail -n 5 "$RUNNER_TEMP/xcodebuild.log"
+      - name: Boot a simulator
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          UDID=$(xcrun simctl list devices available -j | python3 .probe/ios/pick-simulator.py)
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance light
+          # WebKit's processes start for the first time here, not under the first payment.
+          xcrun simctl openurl "$UDID" https://example.com
+          sleep 60
+          xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
+          xcrun simctl install "$UDID" example/ios/build/Build/Products/Release-iphonesimulator/HesabeDemo.app
+      - name: Generate the UI test project
+        run: |
+          brew install xcodegen
+          cd .probe/ios && xcodegen generate
+      - name: Drive the example
+        run: |
+          mkdir -p "$PWD/out"
+          TEST_RUNNER_SHOTS_DIR="$PWD/out" xcodebuild test \
+            -project .probe/ios/Probe.xcodeproj -scheme Probe \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath build/probe > out/xcodebuild.log 2>&1 || echo "xcodebuild test exit: $?"
+          grep -E "SHOT|Test Case|error:|\*\* TEST|XCTAssert|failed" out/xcodebuild.log | cut -c1-300 | tail -150
+          cp -R "$HOME/hesabe-shots/." out/ 2>/dev/null || true
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-ios-xcuitest
+          path: out
