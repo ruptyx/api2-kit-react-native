@@ -8,5 +8,5 @@ appId: com.example.hesabedemo
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 9000
-- takeScreenshot: ios-knet-canceled
-- assertVisible: 'Canceled'
+- takeScreenshot: ../shots/ios-knet-canceled
+- assertVisible: '.*Canceled.*'

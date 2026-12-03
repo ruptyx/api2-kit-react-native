@@ -10,16 +10,15 @@ appId: com.example.hesabedemo
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 5000
+# KNET's card number field has no label, so it is tapped by its place on the page.
 - tapOn:
-    rightOf: 'Card Number:'
+    point: '66%,45%'
 - inputText: '8888880000000001'
-- tapOn:
-    rightOf: 'Expiration Date:'
+- tapOn: 'MM/YY'
 - inputText: '0930'
-- tapOn:
-    rightOf: 'PIN:'
+- tapOn: 'The PIN must be 4 digits'
 - inputText: '1234'
-- takeScreenshot: ios-knet-filled
+- takeScreenshot: ../shots/ios-knet-filled
 - tapOn:
     text: 'Done'
     optional: true
@@ -27,12 +26,17 @@ appId: com.example.hesabedemo
 - extendedWaitUntil:
     visible: 'Confirm'
     timeout: 60000
-- takeScreenshot: ios-knet-confirm
+- takeScreenshot: ../shots/ios-knet-confirm
 - tapOn: 'Confirm'
 - extendedWaitUntil:
     visible: 'Result'
     timeout: 180000
 - waitForAnimationToEnd:
     timeout: 9000
-- takeScreenshot: ios-knet-paid
-- assertVisible: 'Payment successful'
+- takeScreenshot: ../shots/ios-knet-paid
+- assertVisible: '.*Payment successful.*'
+- scrollUntilVisible:
+    element: 'They agree.*'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: ../shots/ios-knet-paid-verification

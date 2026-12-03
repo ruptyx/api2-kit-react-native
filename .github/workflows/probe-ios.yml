@@ -67,11 +67,11 @@ jobs:
           MAESTRO_CLI_NO_ANALYTICS: 1
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
         run: |
-          mkdir -p out
-          cd out
+          mkdir -p out/shots out/run
+          cd out/run
           run() {
             echo "::group::$1"
-            maestro --device "$DEVICE" test "../.probe/flows/$1.yaml" --debug-output "debug-$1" --flatten-debug-output \
+            maestro --device "$DEVICE" test "../../.probe/flows/$1.yaml" --debug-output "debug-$1" --flatten-debug-output \
               && echo "FLOW PASSED: $1" || echo "FLOW FAILED: $1"
             xcrun simctl io "$DEVICE" screenshot "end-$1.png" || true
             echo "::endgroup::"
@@ -88,6 +88,8 @@ jobs:
           look card
           run 06-card-paid
           look end
+          find "$HOME/.maestro" "$GITHUB_WORKSPACE" -name 'ios-*.png' -not -path '*/out/shots/*' -exec cp {} "$GITHUB_WORKSPACE/out/shots/" \; 2>/dev/null || true
+          ls -la "$GITHUB_WORKSPACE/out/shots"
       - name: Keep the build log
         if: failure()
         uses: actions/upload-artifact@v4

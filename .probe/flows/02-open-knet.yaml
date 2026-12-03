@@ -10,4 +10,4 @@ appId: com.example.hesabedemo
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: ios-knet-page
+- takeScreenshot: ../shots/ios-knet-page
