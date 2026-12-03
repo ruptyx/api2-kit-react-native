@@ -1,0 +1,74 @@
+name: Probe, iOS simulator
+
+on:
+  push:
+    branches: ['probe/ios-simulator']
+
+jobs:
+  run:
+    name: Drive the example on an iOS simulator
+    runs-on: macos-15-intel
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Install
+        working-directory: example
+        run: npm ci
+      - name: Generate the iOS project
+        working-directory: example
+        run: npx expo prebuild --platform ios --no-install
+      - name: Install pods
+        working-directory: example/ios
+        run: pod install
+      - name: Build for the simulator, with the JavaScript inside
+        working-directory: example/ios
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace HesabeDemo.xcworkspace \
+            -scheme HesabeDemo \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            ARCHS="$(uname -m)" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tail -n 60
+      - name: Boot a simulator and install the app
+        run: |
+          xcrun simctl list devices available | grep -i iphone | head -20
+          DEVICE=$(xcrun simctl list devices available | grep -E "iPhone 1[0-9] (" | head -1 | grep -oE '[0-9A-F-]{36}')
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" example/ios/build/Build/Products/Release-iphonesimulator/HesabeDemo.app
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Drive the flows
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
+        run: |
+          mkdir -p out
+          cd out
+          for flow in ../.probe/flows/*.yaml; do
+            echo "::group::$flow"
+            maestro --device "$DEVICE" test "$flow" --debug-output "debug-$(basename "$flow" .yaml)" --flatten-debug-output || echo "FLOW FAILED: $flow"
+            xcrun simctl io "$DEVICE" screenshot "end-$(basename "$flow" .yaml).png" || true
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator
+          path: out
