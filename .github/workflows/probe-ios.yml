@@ -45,7 +45,7 @@ jobs:
       - name: Boot a simulator and install the app
         run: |
           xcrun simctl list devices available | grep -i iphone | head -20
-          DEVICE=$(xcrun simctl list devices available | grep -E "iPhone 1[0-9] (" | head -1 | grep -oE '[0-9A-F-]{36}')
+          DEVICE=$(xcrun simctl list devices available | grep -E "iPhone 1[0-9] [(]" | head -1 | grep -oE '[0-9A-F-]{36}')
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
