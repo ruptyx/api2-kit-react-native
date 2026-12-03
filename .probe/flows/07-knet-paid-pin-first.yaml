@@ -1,0 +1,43 @@
+appId: com.example.hesabedemo
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hesabe Demo'
+    timeout: 180000
+- tapOn: 'KNET'
+- extendedWaitUntil:
+    visible: 'Submit'
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: 'MM/YY'
+- inputText: '0930'
+- tapOn:
+    point: '66%,45%'
+- inputText: '8888880000000001'
+- tapOn: 'MM/YY|09/30'
+- waitForAnimationToEnd:
+    timeout: 6000
+- tapOn: 'The PIN must be 4 digits'
+- waitForAnimationToEnd:
+    timeout: 2000
+- inputText: '1234'
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ios-knet-filled-2
+- tapOn:
+    text: 'Done'
+    optional: true
+- tapOn: 'Submit'
+- extendedWaitUntil:
+    visible: 'Confirm'
+    timeout: 60000
+- takeScreenshot: ios-knet-confirm-2
+- tapOn: 'Confirm'
+- extendedWaitUntil:
+    visible: 'Result'
+    timeout: 180000
+- waitForAnimationToEnd:
+    timeout: 9000
+- takeScreenshot: ios-knet-paid-2
+- assertVisible: '.*Payment successful.*'

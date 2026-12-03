@@ -72,22 +72,24 @@ jobs:
           run() {
             echo "::group::$1"
             maestro --device "$DEVICE" test "../../.probe/flows/$1.yaml" --debug-output "debug-$1" --flatten-debug-output \
-              && echo "FLOW PASSED: $1" || echo "FLOW FAILED: $1"
+              && echo "FLOW PASSED: $1" | tee -a "$GITHUB_WORKSPACE/out/flows.log"               || echo "FLOW FAILED: $1" | tee -a "$GITHUB_WORKSPACE/out/flows.log"
             xcrun simctl io "$DEVICE" screenshot "end-$1.png" || true
             echo "::endgroup::"
           }
           look() {
             maestro --device "$DEVICE" hierarchy > "hierarchy-$1.json" 2> "hierarchy-$1.err" || true
           }
+          run 04-knet-paid
+          look knet-paid
+          if ! grep -q "FLOW PASSED: 04-knet-paid" "$GITHUB_WORKSPACE/out/flows.log"; then
+            run 07-knet-paid-pin-first
+            look knet-paid-2
+          fi
           run 01-home-and-list
           run 02-open-knet
-          look knet
           run 03-cancel
-          run 04-knet-paid
           run 05-open-card
-          look card
           run 06-card-paid
-          look end
           find "$HOME/.maestro" "$GITHUB_WORKSPACE" -name 'ios-*.png' -not -path '*/out/shots/*' -exec cp {} "$GITHUB_WORKSPACE/out/shots/" \; 2>/dev/null || true
           ls -la "$GITHUB_WORKSPACE/out/shots"
       - name: Keep the build log

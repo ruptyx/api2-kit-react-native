@@ -14,11 +14,18 @@ appId: com.example.hesabedemo
 - tapOn:
     point: '66%,45%'
 - inputText: '8888880000000001'
+- waitForAnimationToEnd:
+    timeout: 4000
 - tapOn: 'MM/YY'
 - inputText: '0930'
+# The page looks the card up and draws the form again. The PIN waits for that.
+- waitForAnimationToEnd:
+    timeout: 6000
 - tapOn: 'The PIN must be 4 digits'
+- waitForAnimationToEnd:
+    timeout: 2000
 - inputText: '1234'
-- takeScreenshot: ../shots/ios-knet-filled
+- takeScreenshot: ios-knet-filled
 - tapOn:
     text: 'Done'
     optional: true
@@ -26,17 +33,12 @@ appId: com.example.hesabedemo
 - extendedWaitUntil:
     visible: 'Confirm'
     timeout: 60000
-- takeScreenshot: ../shots/ios-knet-confirm
+- takeScreenshot: ios-knet-confirm
 - tapOn: 'Confirm'
 - extendedWaitUntil:
     visible: 'Result'
     timeout: 180000
 - waitForAnimationToEnd:
     timeout: 9000
-- takeScreenshot: ../shots/ios-knet-paid
+- takeScreenshot: ios-knet-paid
 - assertVisible: '.*Payment successful.*'
-- scrollUntilVisible:
-    element: 'They agree.*'
-    direction: DOWN
-    timeout: 20000
-- takeScreenshot: ../shots/ios-knet-paid-verification

@@ -8,7 +8,7 @@ appId: com.example.hesabedemo
 - inputText: '01/39'
 - tapOn: 'Security Code.*'
 - inputText: '100'
-- takeScreenshot: ../shots/ios-card-filled
+- takeScreenshot: ios-card-filled
 - tapOn:
     text: 'Done'
     optional: true
@@ -16,17 +16,17 @@ appId: com.example.hesabedemo
 - extendedWaitUntil:
     visible: 'Submit'
     timeout: 90000
-- takeScreenshot: ../shots/ios-card-3ds
+- takeScreenshot: ios-card-3ds
 - tapOn: 'Submit'
 - extendedWaitUntil:
     visible: 'Result'
     timeout: 180000
 - waitForAnimationToEnd:
     timeout: 9000
-- takeScreenshot: ../shots/ios-card-paid
+- takeScreenshot: ios-card-paid
 - assertVisible: '.*Payment successful.*'
 - scrollUntilVisible:
     element: 'They agree.*'
     direction: DOWN
     timeout: 20000
-- takeScreenshot: ../shots/ios-card-paid-verification
+- takeScreenshot: ios-card-paid-verification
